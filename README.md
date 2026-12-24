@@ -57,11 +57,12 @@ This is where most AI-built apps fail.
   *Why:* middleware can be bypassed or misconfigured with a matcher, and Vercel itself says Proxy/middleware is not an authorization boundary.
 - [ ] 🔴 **Every route is covered by the middleware matcher, or checks auth in its own handler.**
   *Why:* the matcher is a list of paths. A route added later outside its pattern (for example a new `/api/v2` folder) silently skips the auth check, and nothing fails or warns. Add a test that lists your routes and fails when one is neither matched nor explicitly marked public.
-- [ ] 🔴 **No IDOR:** when a request contains an ID (`/api/invoices/123`), the server checks that this record belongs to the current user or their organization.
-  *Why:* AI-generated CRUD code usually does `findById(id)` and returns whatever it finds.
+- [ ] 🔴 **No IDOR on any method:** when a request contains an ID (`GET`, `PATCH`, `PUT` or `DELETE /api/invoices/123`), the server checks that the record belongs to the current user or their organization before reading, changing or deleting it.
+  *Why:* AI-generated CRUD code usually does `findById(id)` and returns whatever it finds, and update and delete handlers often skip even that. Scope writes in the query itself (`where id = ? and owner_id = ?`) so a missed check can't touch someone else's row. Check IDs inside the request body too, for example a `PATCH` that moves a record to another `orgId`.
 - [ ] 🔴 **Role checks happen on the server**, and the role comes from the session/database, never from the request body or a client-side flag.
 - [ ] 🟠 **Multi-tenant queries are always scoped** by `tenantId`/`orgId`, ideally in one shared data-access layer so nobody can forget it.
-- [ ] 🟡 **Write a test** that logs in as user A and tries to read and change user B's data.
+- [ ] 🟠 **Test it in CI with two accounts:** user A tries to read, update and delete user B's records by ID, and every request must fail with 403 or 404.
+  *Why:* broken object-level authorization looks fine in the UI and passes even when the route itself requires login. Only a direct request with someone else's ID shows it.
 
 ## 4. Backend-as-a-service (Supabase, Firebase)
 
