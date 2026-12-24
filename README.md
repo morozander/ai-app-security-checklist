@@ -55,6 +55,8 @@ This is where most AI-built apps fail.
   *Why:* Server Actions and API routes are public HTTP endpoints. Hiding a button in the UI protects nothing.
 - [ ] 🔴 **Middleware is not your only auth check.** In Next.js, do the real check next to the data (Server Components, Server Actions, Route Handlers or the data layer).
   *Why:* middleware can be bypassed or misconfigured with a matcher, and Vercel itself says Proxy/middleware is not an authorization boundary.
+- [ ] 🔴 **Every route is covered by the middleware matcher, or checks auth in its own handler.**
+  *Why:* the matcher is a list of paths. A route added later outside its pattern (for example a new `/api/v2` folder) silently skips the auth check, and nothing fails or warns. Add a test that lists your routes and fails when one is neither matched nor explicitly marked public.
 - [ ] 🔴 **No IDOR:** when a request contains an ID (`/api/invoices/123`), the server checks that this record belongs to the current user or their organization.
   *Why:* AI-generated CRUD code usually does `findById(id)` and returns whatever it finds.
 - [ ] 🔴 **Role checks happen on the server**, and the role comes from the session/database, never from the request body or a client-side flag.
