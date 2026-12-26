@@ -65,8 +65,8 @@ This is where most AI-built apps fail.
 - [ ] 🔴 **Webhooks verify the provider's signature** (for example Stripe's `Stripe-Signature` header) and handle repeats safely.
   *Why:* a webhook endpoint is a public URL, so without a signature check anyone can post a fake "payment succeeded" event. Providers also retry, so the same event can arrive twice: process each event ID only once.
 - [ ] 🟠 **Multi-tenant queries are always scoped** by `tenantId`/`orgId`, ideally in one shared data-access layer so nobody can forget it.
-- [ ] 🟠 **Test it in CI with two accounts:** user A tries to read, update and delete user B's records by ID, and every request must fail with 403 or 404.
-  *Why:* broken object-level authorization looks fine in the UI and passes even when the route itself requires login. Only a direct request with someone else's ID shows it.
+- [ ] 🟠 **Test it in CI with two accounts and while logged out:** user A, and a request with no session at all, try to read, update and delete user B's records by ID, and every request must fail with 401, 403 or 404.
+  *Why:* broken object-level authorization looks fine in the UI and passes even when the route itself requires login. Only a direct request with someone else's ID shows it. Checks like `if (user && record.ownerId !== user.id)` block the wrong user but let an anonymous request through.
 
 ## 4. Backend-as-a-service (Supabase, Firebase)
 
