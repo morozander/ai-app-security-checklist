@@ -51,7 +51,7 @@ Go through this list before real users (and real attackers) arrive. Every item h
 
 This is where most AI-built apps fail.
 
-- [ ] 🔴 **Every server endpoint checks the user and their permission**: API routes, Route Handlers, **Server Actions**, GraphQL resolvers, tRPC procedures, webhooks.
+- [ ] 🔴 **Every server endpoint checks the user and their permission**: API routes, Route Handlers, **Server Actions**, GraphQL resolvers, tRPC procedures, and webhooks (by signature, see below).
   *Why:* Server Actions and API routes are public HTTP endpoints. Hiding a button in the UI protects nothing.
 - [ ] 🔴 **Middleware is not your only auth check.** In Next.js, do the real check next to the data (Server Components, Server Actions, Route Handlers or the data layer).
   *Why:* middleware can be bypassed or misconfigured with a matcher, and Vercel itself says Proxy/middleware is not an authorization boundary.
@@ -60,6 +60,10 @@ This is where most AI-built apps fail.
 - [ ] 🔴 **No IDOR on any method:** when a request contains an ID (`GET`, `PATCH`, `PUT` or `DELETE /api/invoices/123`), the server checks that the record belongs to the current user or their organization before reading, changing or deleting it.
   *Why:* AI-generated CRUD code usually does `findById(id)` and returns whatever it finds, and update and delete handlers often skip even that. Scope writes in the query itself (`where id = ? and owner_id = ?`) so a missed check can't touch someone else's row. Check IDs inside the request body too, for example a `PATCH` that moves a record to another `orgId`.
 - [ ] 🔴 **Role checks happen on the server**, and the role comes from the session/database, never from the request body or a client-side flag.
+- [ ] 🔴 **Paid access is granted only by the payment provider's webhook, handled on the server**, never by the success redirect or a client-side flag.
+  *Why:* anyone can open the success URL (for example `/checkout/success?session_id=...`) without paying, and AI-built apps often unlock the plan on that page. Add an end-to-end test that access stays locked until the webhook for a successful payment arrives.
+- [ ] 🔴 **Webhooks verify the provider's signature** (for example Stripe's `Stripe-Signature` header) and handle repeats safely.
+  *Why:* a webhook endpoint is a public URL, so without a signature check anyone can post a fake "payment succeeded" event. Providers also retry, so the same event can arrive twice: process each event ID only once.
 - [ ] 🟠 **Multi-tenant queries are always scoped** by `tenantId`/`orgId`, ideally in one shared data-access layer so nobody can forget it.
 - [ ] 🟠 **Test it in CI with two accounts:** user A tries to read, update and delete user B's records by ID, and every request must fail with 403 or 404.
   *Why:* broken object-level authorization looks fine in the UI and passes even when the route itself requires login. Only a direct request with someone else's ID shows it.
